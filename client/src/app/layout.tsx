@@ -1,21 +1,14 @@
-import type { Metadata } from "next";
+import { Instrument_Sans } from "next/font/google";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "GraphRAG MVP",
-  description: "System health dashboard for GraphRAG MVP",
-};
+const font = Instrument_Sans({ subsets: ["latin"] });
 
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export const metadata = { title: "Cerevia" };
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-slate-950 text-slate-100 antialiased">
-        {children}
-      </body>
+      <body className={`${font.className} min-h-screen antialiased`}>{children}</body>
     </html>
   );
 }
