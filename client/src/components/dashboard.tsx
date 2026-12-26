@@ -36,7 +36,7 @@ export function Dashboard() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-gradient-to-b from-[#040f24] to-[#0053e6] px-5">
+    <main className="flex min-h-screen items-center justify-center bg-linear-to-b from-[#040f24] to-[#0053e6] px-5">
       <div className="w-full max-w-md rounded-2xl bg-white p-7 text-slate-900 shadow-2xl">
         <h1 className="text-xl font-semibold tracking-tight">Your account</h1>
         {!user && !error && <p className="mt-3 text-sm text-slate-500">Loading session…</p>}

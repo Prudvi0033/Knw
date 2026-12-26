@@ -49,7 +49,7 @@ export function Landing() {
 
   return (
     <div style={{ background: gradient }} className="relative flex min-h-[max(100svh,680px)] flex-col text-left text-white antialiased">
-      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 right-3 mx-auto max-w-5xl md:left-6 md:right-6 border-x border-white/15 [mask-image:linear-gradient(to_bottom,black_55%,transparent_94%)]" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-3 right-3 mx-auto max-w-5xl md:left-6 md:right-6 border-x border-white/15 mask-[linear-gradient(to_bottom,black_55%,transparent_94%)]" />
 
       <header className="relative border-b border-white/15">
         <div className="mx-auto flex h-16 max-w-5xl items-center justify-between gap-4 px-7 md:grid md:grid-cols-[1fr_auto_1fr] md:px-12 lg:px-10">
@@ -78,12 +78,12 @@ export function Landing() {
         <section>
           <div className="w-fit max-w-full">
             <BorderBeam size="md" colorVariant="ocean" strength={0.6} theme="dark">
-              <p className="rounded-full border border-white/30 bg-gradient-to-b from-[#4a6ca8] to-[#2a4a85] shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),0_3px_0_#162c57,0_10px_22px_rgba(0,8,35,0.45)] px-4 py-2 text-xs font-medium text-white">
+              <p className="rounded-full border border-white/30 bg-linear-to-b from-[#4a6ca8] to-[#2a4a85] shadow-[inset_0_1px_1px_rgba(255,255,255,0.45),0_3px_0_#162c57,0_10px_22px_rgba(0,8,35,0.45)] px-4 py-2 text-xs font-medium text-white">
                 <strong className="font-bold">Everything connected.</strong>  Nothing overlooked.
               </p>
             </BorderBeam>
           </div>
-          <h1 className="mt-7 text-[clamp(1.625rem,3.4vw,2.5rem)] font-medium leading-[1.14] tracking-[-0.025em]">
+          <h1 className="mt-7 text-[clamp(1.625rem,3.4vw,2.5rem)] font-medium leading-[1.14] tracking-tight">
             <span className="block lg:whitespace-nowrap">Stop searching for information.</span>
             <span className="block">Start <span className="text-[#b9dcff]">understanding it.</span></span>
           </h1>
