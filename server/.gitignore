@@ -67,3 +67,4 @@ data/
 
 # Package manager debug files
 .pnpm-debug.log*
+.neon
