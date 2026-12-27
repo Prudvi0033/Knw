@@ -1,0 +1,24 @@
+import { createMiddleware } from "hono/factory";
+import { createRemoteJWKSet, jwtVerify } from "jose";
+import { env } from "../config/env";
+import type { AuthEnv } from "../types";
+
+const jwks = createRemoteJWKSet(new URL(`${env.authUrl}/.well-known/jwks.json`));
+const issuer = new URL(env.authUrl).origin;
+
+/** Rejects requests without a valid Neon Auth token, and sets userId from it. */
+export const requireUser = createMiddleware<AuthEnv>(async (c, next) => {
+  const token = c.req.header("authorization")?.match(/^Bearer (.+)$/i)?.[1];
+  if (!token) return c.json({ error: "Unauthorized" }, 401);
+
+  let userId: string | undefined;
+  try {
+    userId = (await jwtVerify(token, jwks, { issuer })).payload.sub;
+  } catch {
+    return c.json({ error: "Unauthorized" }, 401);
+  }
+  if (!userId) return c.json({ error: "Unauthorized" }, 401);
+
+  c.set("userId", userId);
+  await next();
+});

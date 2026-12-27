@@ -17,6 +17,7 @@
     "@qdrant/js-client-rest": "^1.17.0",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.12.0",
+    "jose": "^6.3.1",
     "js-tiktoken": "^1.0.21",
     "neo4j-driver": "^5.28.1",
     "openai": "^6.49.0",
@@ -27,6 +28,7 @@
     "@types/bun": "^1.5.0",
     "@types/node": "^26.6.12",
     "@types/uuid": "^10.0.0",
+    "dotenv": "^18.0.10",
     "drizzle-kit": "^0.31.11",
     "typescript": "^5.8.0"
   }
