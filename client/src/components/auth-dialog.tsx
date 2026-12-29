@@ -5,6 +5,7 @@ import { PikaIcon } from "@pikaicons/react";
 import { MultipleCrossCancelIcon } from "@pikaicons/core-free";
 import { Button } from "@/components/ui/cerevia-button";
 import { authClient } from "@/lib/auth/client";
+import { clearAuthTokenCache } from "@/lib/api";
 
 export type Mode = "sign-up" | "sign-in";
 
@@ -32,6 +33,7 @@ export function AuthDialog({ mode, setMode, onSuccess }: {
       }
       const { error } = await authClient.signIn.email({ email, password });
       if (error) throw error;
+      clearAuthTokenCache();
       await onSuccess();
       setMode(null);
     } catch (err) {

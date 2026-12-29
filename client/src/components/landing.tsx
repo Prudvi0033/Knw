@@ -7,6 +7,7 @@ import { ArrowRightIcon, ChevronRightIcon } from "@pikaicons/core-free";
 import { Button } from "@/components/ui/cerevia-button";
 import { AuthDialog, type Mode } from "@/components/auth-dialog";
 import { authClient } from "@/lib/auth/client";
+import { clearAuthTokenCache } from "@/lib/api";
 
 // Colours sampled from the reference screenshot, top to bottom.
 // Replace with your repository address.
@@ -24,26 +25,30 @@ export function Landing() {
   const [mode, setMode] = useState<Mode | null>(null);
   const [email, setEmail] = useState<string | null>(null);
 
+  const router = useRouter();
+
   const loadSession = useCallback(async () => {
     try {
       const { data } = await authClient.getSession({ query: {} });
-      setEmail(data?.user?.email ?? null);
+      const sessionEmail = data?.user?.email ?? null;
+      setEmail(sessionEmail);
+      // Keep signed-in users on the dashboard when they reopen the app,
+      // for as long as their Neon Auth session stays valid.
+      if (data?.user) router.replace("/dashboard");
     } catch {
       setEmail(null);
     }
-  }, []);
+  }, [router]);
   useEffect(() => { void loadSession(); }, [loadSession]);
-
-  const router = useRouter();
   // Redirect only once the session can be read back.
   const onSuccess = async () => {
     const { data, error } = await authClient.getSession({ query: {} });
     if (error) throw error;
     if (!data?.user) throw new Error("No session yet. If we emailed you a verification link, open it and sign in again.");
-    router.push("/dashbaord");
+    router.push("/dashboard");
   };
 
-  const signOut = async () => { await authClient.signOut({}); setEmail(null); };
+  const signOut = async () => { await authClient.signOut({}); clearAuthTokenCache(); setEmail(null); };
 
   const quiet = "text-sm font-medium text-white/80 transition hover:text-white";
 
@@ -91,7 +96,7 @@ export function Landing() {
             Bring your reports, research and notes together, see how they connect, and check the sources behind every question you explore.
           </p>
           <div className="mt-9 flex flex-wrap items-center justify-between gap-4">
-            <Button variant="royal" size="lg" className="gap-2" onClick={() => (email ? router.push("/dashbaord") : setMode("sign-up"))}>
+            <Button variant="royal" size="lg" className="gap-2" onClick={() => (email ? router.push("/dashboard") : setMode("sign-up"))}>
               {email ? "You’re signed in" : (
                 <>
                   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">

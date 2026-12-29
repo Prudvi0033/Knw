@@ -4,6 +4,8 @@ import { env } from "../config/env";
 import type { AuthEnv } from "../types";
 
 const jwks = createRemoteJWKSet(new URL(`${env.authUrl}/.well-known/jwks.json`));
+// Neon Auth issues JWTs with the auth host origin as both issuer and audience,
+// even though the auth base URL itself includes the branch path.
 const issuer = new URL(env.authUrl).origin;
 
 /** Rejects requests without a valid Neon Auth token, and sets userId from it. */
