@@ -122,7 +122,7 @@ export function CreateProjectInline({
             </p>
           )}
 
-          <div className="mt-3 flex items-center justify-end gap-2 border-t border-neutral-200/80 pt-3">
+          <div className="mt-3 flex items-center justify-end gap-2 pt-2">
             {hasDraft && (
               <SecondaryButton
                 size="sm"

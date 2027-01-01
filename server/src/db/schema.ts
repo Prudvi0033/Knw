@@ -47,6 +47,7 @@ export const documents = pgTable(
     docVersion: integer("doc_version").notNull().default(1),
     state: documentState("state").notNull().default("REGISTERED"),
     chunkTotal: integer("chunk_total"),
+    notes: text("notes"),
     failureStage: text("failure_stage"),
     failureReason: text("failure_reason"),
     createdAt: createdAt(),

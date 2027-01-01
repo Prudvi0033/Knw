@@ -1,17 +1,36 @@
-import { and, desc, eq } from "drizzle-orm";
+import { and, count, desc, eq } from "drizzle-orm";
 import { db } from "../db";
-import { projects } from "../db/schema";
+import { documents, projects } from "../db/schema";
 
 export type Project = typeof projects.$inferSelect;
 
 export const ProjectModel = {
   async create(userId: string, name: string, description?: string) {
     const [project] = await db.insert(projects).values({ userId, name, description }).returning();
-    return project!;
+    return { ...project!, documentCount: 0 };
   },
 
-  listByUser(userId: string) {
-    return db.select().from(projects).where(eq(projects.userId, userId)).orderBy(desc(projects.createdAt));
+  async listByUser(userId: string) {
+    const rows = await db
+      .select({
+        id: projects.id,
+        userId: projects.userId,
+        name: projects.name,
+        description: projects.description,
+        createdAt: projects.createdAt,
+        updatedAt: projects.updatedAt,
+        documentCount: count(documents.docId),
+      })
+      .from(projects)
+      .leftJoin(documents, eq(documents.projectId, projects.id))
+      .where(eq(projects.userId, userId))
+      .groupBy(projects.id)
+      .orderBy(desc(projects.createdAt));
+
+    return rows.map((row) => ({
+      ...row,
+      documentCount: Number(row.documentCount ?? 0),
+    }));
   },
 
   /** Returns undefined if the project is missing or belongs to someone else. */

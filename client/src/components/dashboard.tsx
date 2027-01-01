@@ -6,25 +6,35 @@ import { authClient } from "@/lib/auth/client";
 import { ApiError, clearAuthTokenCache, listProjects, type Project } from "@/lib/api";
 import { CreateProjectInline } from "@/components/create-project-dialog";
 import { ProfileMenu, type DashboardUser } from "@/components/profile-menu";
-import { ProjectDetailsDialog } from "@/components/project-details-dialog";
 import { ProjectGlyph } from "@/components/project-glyph";
+import { useToast } from "@/components/ui/toast";
 import Folder from "./Folder";
 import { PrimaryButton } from "./ui/primary-button";
 import { SecondaryButton } from "./ui/secondary-button";
 
+function formatDate(value: string) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(date);
+}
+
 function SearchIcon() {
   return (
     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none">
-
-      <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 10c0 1.93-.78 3.68-2.05 4.95S11.93 17 10 17c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7" /><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m21 21-6.05-6.05" />
+      <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 10c0 1.93-.78 3.68-2.05 4.95S11.93 17 10 17c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7" />
+      <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="m21 21-6.05-6.05" />
     </svg>
   );
 }
 
 function PlusIcon({ size = 14 }: { size?: number }) {
   return (
-    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none">
-      <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19v-7m0 0V5m0 7H5m7 0h7" />
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none">
+      <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 19v-7m0 0V5m0 7H5m7 0h7" />
     </svg>
   );
 }
@@ -50,40 +60,37 @@ function EmptyState({
 
   return (
     <div className="flex min-h-[360px] flex-col items-center justify-center px-6 py-12 text-center">
-        <EmptyFolderIcon />
-        <h2 className="mt-5 text-[15px] font-semibold tracking-[-0.015em] text-neutral-950">
-          {isSearch ? "No projects found" : "No projects available"}
-        </h2>
-        <p className="mt-2 max-w-sm text-[12.5px] leading-5 text-neutral-500">
-          {isSearch ? (
-            <>
-              Your search{" "}
-              <span className="font-medium text-neutral-700">&ldquo;{query}&rdquo;</span> did
-              not match any projects. Please try again.
-            </>
-          ) : (
-            "You don't have any projects yet. Create your first project to start organizing your knowledge."
-          )}
-        </p>
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
-          {isSearch && (
-            <SecondaryButton
-              type="button"
-              size="sm"
-              onClick={onClearSearch}
-            >
-              Clear search
-            </SecondaryButton>
-          )}
-          <PrimaryButton
-          size="sm"
-            onClick={onCreate}
+      <EmptyFolderIcon />
+      <h2 className="mt-5 text-[15px] font-semibold tracking-[-0.015em] text-neutral-950">
+        {isSearch ? "No projects found" : "No projects available"}
+      </h2>
+      <p className="mt-2 max-w-sm text-[12.5px] leading-5 text-neutral-500">
+        {isSearch ? (
+          <>
+            Your search{" "}
+            <span className="font-medium text-neutral-700">&ldquo;{query}&rdquo;</span> did
+            not match any projects. Please try again.
+          </>
+        ) : (
+          "You don't have any projects yet. Create your first project to start organizing your knowledge."
+        )}
+      </p>
+      <div className="mt-5 flex flex-wrap items-center justify-center gap-2.5">
+        {isSearch && (
+          <SecondaryButton
+            type="button"
+            size="sm"
+            onClick={onClearSearch}
           >
-            <PlusIcon />
-            New project
-          </PrimaryButton>
-        </div>
+            Clear search
+          </SecondaryButton>
+        )}
+        <PrimaryButton size="sm" onClick={onCreate}>
+          <PlusIcon />
+          New project
+        </PrimaryButton>
       </div>
+    </div>
   );
 }
 
@@ -93,7 +100,7 @@ function ProjectSkeleton() {
       {Array.from({ length: 4 }).map((_, index) => (
         <div
           key={index}
-          className="flex min-h-[176px] flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-white p-5"
+          className="flex min-h-[196px] flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-white p-5"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="size-10 animate-pulse rounded-xl bg-neutral-100" />
@@ -104,7 +111,8 @@ function ProjectSkeleton() {
             <div className="h-3 w-full animate-pulse rounded bg-neutral-100" />
             <div className="h-3 w-2/3 animate-pulse rounded bg-neutral-100" />
           </div>
-          <div className="mt-auto flex items-center justify-end border-t border-neutral-100 pt-4">
+          <div className="mt-auto flex items-center justify-between border-t border-neutral-100 pt-4">
+            <div className="h-3 w-28 animate-pulse rounded bg-neutral-100" />
             <div className="h-8 w-16 animate-pulse rounded-full bg-neutral-100" />
           </div>
         </div>
@@ -115,14 +123,12 @@ function ProjectSkeleton() {
 
 export function Dashboard() {
   const router = useRouter();
+  const { toast } = useToast();
   const [user, setUser] = useState<DashboardUser | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
-  const [createOpen, setCreateOpen] = useState(false);
-  const [composerVisible, setComposerVisible] = useState(false);
-  const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -166,7 +172,7 @@ export function Dashboard() {
         }
         setError(
           (err as { message?: string })?.message ??
-          "We could not load your projects. Please try again.",
+            "We could not load your projects. Please try again.",
         );
       } finally {
         if (active) setLoading(false);
@@ -199,9 +205,23 @@ export function Dashboard() {
     );
   }, [normalizedQuery, projects]);
 
+  function openProject(project: Project) {
+    router.push(`/dashboard/documents?project=${encodeURIComponent(project.id)}`);
+  }
+
   function handleCreated(project: Project) {
     setProjects((current) => [project, ...current.filter((item) => item.id !== project.id)]);
     setQuery("");
+    toast({
+      variant: "success",
+      title: "Project created",
+      description: `"${project.name}" is ready for document uploads.`,
+    });
+  }
+
+  function focusProjectComposer() {
+    const el = document.querySelector<HTMLInputElement>('input[name="name"]');
+    el?.focus();
   }
 
   const hasProjects = projects.length > 0;
@@ -228,145 +248,150 @@ export function Dashboard() {
                 Projects
               </h1>
 
-            <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center">
-              <div className="relative w-full sm:w-[230px]">
-                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400">
-                  <SearchIcon />
-                </span>
-                <input
-                  ref={searchRef}
-                  type="text"
-                  role="searchbox"
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  disabled={loading}
-                  placeholder="Search projects..."
-                  aria-label="Search projects"
-                  className="h-9 w-full rounded-xl border border-neutral-200 bg-neutral-50/70 pl-9 pr-8 text-[12.5px] text-neutral-900 outline-none placeholder:text-neutral-400 transition focus:border-neutral-400 focus:bg-white disabled:opacity-60"
-                />
-                {hasQuery && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQuery("");
-                      searchRef.current?.focus();
-                    }}
-                    aria-label="Clear search"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 transition hover:text-neutral-600"
-                  >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M18 6 6 18" />
-                      <path d="m6 6 12 12" />
-                    </svg>
-                  </button>
+              <div className="flex w-full flex-col gap-2.5 sm:w-auto sm:flex-row sm:items-center">
+                <div className="relative w-full sm:w-[230px]">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400">
+                    <SearchIcon />
+                  </span>
+                  <input
+                    ref={searchRef}
+                    type="text"
+                    role="searchbox"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    disabled={loading}
+                    placeholder="Search projects..."
+                    aria-label="Search projects"
+                    className="h-9 w-full rounded-xl border border-neutral-200 bg-neutral-50/70 pl-9 pr-8 text-[12.5px] text-neutral-900 outline-none placeholder:text-neutral-400 transition focus:border-neutral-400 focus:bg-white disabled:opacity-60"
+                  />
+                  {hasQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery("");
+                        searchRef.current?.focus();
+                      }}
+                      aria-label="Clear search"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 transition hover:text-neutral-600"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M18 6 6 18" />
+                        <path d="m6 6 12 12" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+
+                {!loading && hasProjects && (
+                  <PrimaryButton size="sm" onClick={focusProjectComposer}>
+                    <PlusIcon />
+                    New project
+                  </PrimaryButton>
                 )}
               </div>
-
-              {!loading && hasProjects && (
-                <PrimaryButton
-                  size="sm"
-                  onClick={() => setCreateOpen(true)}
-                >
-                  <PlusIcon />
-                  New project
-                </PrimaryButton>
-              )}
             </div>
-          </div>
-        </header>
+          </header>
 
-        {error && (
-          <div
-            role="alert"
-            className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50/60 px-4 py-3 text-[12.5px] text-red-700"
-          >
-            <span>{error}</span>
-            <SecondaryButton
-              size="sm"
-              onClick={() => setReloadKey((value) => value + 1)}
+          {error && (
+            <div
+              role="alert"
+              className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50/60 px-4 py-3 text-[12.5px] text-red-700"
             >
-              Try again
-            </SecondaryButton>
-          </div>
-        )}
-
-        <section className="mt-6">
-          <div className="mb-6 border-b border-neutral-200 pb-6">
-            <CreateProjectInline onCreated={handleCreated} />
-          </div>
-          {loading ? (
-            <ProjectSkeleton />
-          ) : error && !hasProjects ? null : !hasProjects ? (
-            <EmptyState
-              query=""
-              onClearSearch={() => setQuery("")}
-              onCreate={() => {
-                const el = document.querySelector<HTMLInputElement>('input[name="name"]');
-                el?.focus();
-              }}
-            />
-          ) : filteredProjects.length === 0 ? (
-            <EmptyState
-              query={query.trim()}
-              onClearSearch={() => {
-                setQuery("");
-                searchRef.current?.focus();
-              }}
-              onCreate={() => setCreateOpen(true)}
-            />
-          ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              {filteredProjects.map((project, index) => (
-                <article
-                  key={project.id}
-                  onClick={() => setSelectedProject(project)}
-                  className="group flex min-h-[176px] cursor-pointer flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-white transition duration-200 hover:-translate-y-0.5 hover:border-neutral-300 hover:shadow-[0_10px_28px_rgba(0,0,0,0.06)]"
-                >
-                  <div className="flex flex-1 flex-col p-5 pb-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex size-10 items-center justify-center rounded-xl bg-gradient-to-b from-[#2f2f35] to-[#17171a] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_2px_6px_rgba(0,0,0,0.12)]">
-                        <ProjectGlyph seed={project.id} variant={index} />
-                      </div>
-                      <span className="font-mono text-[11px] font-medium text-neutral-300">
-                        {String(index + 1).padStart(2, "0")}
-                      </span>
-                    </div>
-                    <h2
-                      title={project.name}
-                      className="mt-4 truncate text-[15px] font-semibold leading-5 tracking-[-0.015em] text-neutral-950"
-                    >
-                      {project.name}
-                    </h2>
-                    <p className="mt-1.5 line-clamp-2 min-h-[38px] text-[12.5px] leading-[1.5] text-neutral-500">
-                      {project.description?.trim() || "No description provided."}
-                    </p>
-                  </div>
-                  <div className="flex items-center justify-between border-t border-neutral-100 bg-neutral-50/40 px-5 py-3">
-                    <span className="text-[11px] font-medium text-neutral-400">
-                      Click to inspect
-                    </span>
-                    <SecondaryButton
-                      size="sm"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        setSelectedProject(project);
-                      }}
-                    >
-                      Open
-                    </SecondaryButton>
-                  </div>
-                </article>
-              ))}
+              <span>{error}</span>
+              <SecondaryButton
+                size="sm"
+                onClick={() => setReloadKey((value) => value + 1)}
+              >
+                Try again
+              </SecondaryButton>
             </div>
           )}
-        </section>
+
+          <section className="mt-6">
+            <div className="mb-8">
+              <CreateProjectInline onCreated={handleCreated} />
+            </div>
+            {loading ? (
+              <ProjectSkeleton />
+            ) : error && !hasProjects ? null : !hasProjects ? (
+              <EmptyState
+                query=""
+                onClearSearch={() => setQuery("")}
+                onCreate={focusProjectComposer}
+              />
+            ) : filteredProjects.length === 0 ? (
+              <EmptyState
+                query={query.trim()}
+                onClearSearch={() => {
+                  setQuery("");
+                  searchRef.current?.focus();
+                }}
+                onCreate={focusProjectComposer}
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {filteredProjects.map((project, index) => {
+                  const docCount = project.documentCount ?? 0;
+                  return (
+                    <article
+                      key={project.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => openProject(project)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          openProject(project);
+                        }
+                      }}
+                      className="group flex min-h-[188px] min-w-0 cursor-pointer flex-col overflow-hidden rounded-2xl border border-neutral-200/80 bg-white transition-colors duration-200 hover:border-neutral-300 hover:bg-neutral-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-300"
+                    >
+                      <div className="flex min-w-0 flex-1 flex-col p-5 pb-3">
+                        <div className="flex items-start justify-between gap-3">
+                          <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-b from-[#558fff] to-[#1f5be3] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
+                            <ProjectGlyph seed={project.name} variant={index} />
+                          </div>
+                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-50/80 px-2.5 py-0.5 text-[11px] font-medium text-[#1f5be3]">
+                            {docCount} {docCount === 1 ? "doc" : "docs"}
+                          </span>
+                        </div>
+                        <h2
+                          title={project.name}
+                          className="mt-4 truncate text-[15px] font-semibold leading-5 tracking-[-0.015em] text-neutral-950"
+                        >
+                          {project.name}
+                        </h2>
+                        <p className="mt-1.5 line-clamp-2 min-h-[38px] overflow-hidden break-all text-[12.5px] leading-[1.5] text-neutral-500">
+                          {project.description?.trim() || "No description provided."}
+                        </p>
+                      </div>
+                      <div className="flex items-center justify-between gap-3 px-5 pb-4 pt-2">
+                        <div className="flex min-w-0 flex-col">
+                          <span className="truncate text-[11px] font-medium text-neutral-500">
+                            Updated {formatDate(project.updatedAt)}
+                          </span>
+                          <span className="truncate text-[10.5px] text-neutral-400">
+                            Created {formatDate(project.createdAt)}
+                          </span>
+                        </div>
+                        <SecondaryButton
+                          size="sm"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            openProject(project);
+                          }}
+                        >
+                          Open
+                        </SecondaryButton>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </div>
       </div>
-
-      <ProjectDetailsDialog
-        project={selectedProject}
-        onClose={() => setSelectedProject(null)}
-      />
     </main>
   );
 }

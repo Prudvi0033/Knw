@@ -8,22 +8,76 @@ export interface Project {
   userId: string;
   name: string;
   description: string | null;
+  documentCount?: number;
   createdAt: string;
   updatedAt: string;
 }
 
+export type DocumentState =
+  | "REGISTERED"
+  | "CHUNKED"
+  | "EMBEDDED"
+  | "EXTRACTED"
+  | "RESOLVED"
+  | "PUBLISHED"
+  | "FAILED";
+
+export interface DocumentRecord {
+  docId: string;
+  projectId: string;
+  filename: string;
+  contentHash: string;
+  docVersion: number;
+  state: DocumentState;
+  chunkTotal: number | null;
+  notes: string | null;
+  failureStage: string | null;
+  failureReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PdfInspectionDetails {
+  totalPages: number;
+  scannedPages: number;
+  scannedRatio: number;
+  thresholdRatio: number;
+}
+
+export interface PdfInspectionSummary {
+  totalPages: number;
+  scannedPages: number;
+  scannedRatio: number;
+  richTextPages: number;
+}
+
+export interface UploadDocumentResult {
+  document: DocumentRecord;
+  inspection: PdfInspectionSummary;
+}
+
 export class ApiError extends Error {
   status: number;
+  code?: string;
+  details?: Record<string, unknown>;
 
-  constructor(message: string, status: number) {
+  constructor(
+    message: string,
+    status: number,
+    code?: string,
+    details?: Record<string, unknown>,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
+    this.code = code;
+    this.details = details;
   }
 }
 
-const API_URL =
+const RAW_API_URL =
   process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "http://localhost:4000";
+const API_URL = RAW_API_URL.endsWith("/api/v1") ? RAW_API_URL : `${RAW_API_URL}/api/v1`;
 
 let cachedToken: { token: string; expiresAt: number } | null = null;
 
@@ -79,12 +133,15 @@ async function getAuthToken(forceRefresh = false): Promise<string | null> {
 }
 
 export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> {
+  const isFormData = typeof FormData !== "undefined" && init?.body instanceof FormData;
+  const headers: Record<string, string> = {
+    ...(isFormData ? {} : { "Content-Type": "application/json" }),
+    ...(init?.headers as Record<string, string> | undefined),
+  };
+
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...init?.headers,
-    },
+    headers,
     cache: "no-store",
   });
 
@@ -99,14 +156,20 @@ export async function apiFetch<T>(path: string, init?: RequestInit): Promise<T> 
   }
 
   if (!res.ok) {
+    const obj =
+      typeof payload === "object" && payload !== null
+        ? (payload as { error?: unknown; code?: unknown; details?: unknown })
+        : null;
     const message =
-      typeof payload === "object" &&
-      payload !== null &&
-      "error" in payload &&
-      typeof (payload as { error?: unknown }).error === "string"
-        ? (payload as { error: string }).error
+      obj && typeof obj.error === "string"
+        ? obj.error
         : `API request failed: ${res.status} ${res.statusText}`;
-    throw new ApiError(message, res.status);
+    const code = obj && typeof obj.code === "string" ? obj.code : undefined;
+    const details =
+      obj && typeof obj.details === "object" && obj.details !== null
+        ? (obj.details as Record<string, unknown>)
+        : undefined;
+    throw new ApiError(message, res.status, code, details);
   }
 
   return payload as T;
@@ -168,4 +231,43 @@ export async function createProject(input: {
     body: JSON.stringify(input),
   });
   return data.project;
+}
+
+export async function getProject(projectId: string): Promise<Project> {
+  const data = await authApiFetch<{ project: Project }>(`/projects/${projectId}`);
+  return data.project;
+}
+
+export async function listDocuments(projectId: string): Promise<DocumentRecord[]> {
+  const data = await authApiFetch<{ documents: DocumentRecord[] }>(
+    `/projects/${projectId}/documents`,
+  );
+  return data.documents ?? [];
+}
+
+export async function uploadDocument(
+  projectId: string,
+  file: File,
+): Promise<UploadDocumentResult> {
+  const formData = new FormData();
+  formData.append("file", file);
+  return authApiFetch<UploadDocumentResult>(`/projects/${projectId}/documents`, {
+    method: "POST",
+    body: formData,
+  });
+}
+
+export async function updateDocumentNotes(
+  projectId: string,
+  docId: string,
+  notes: string,
+): Promise<DocumentRecord> {
+  const data = await authApiFetch<{ document: DocumentRecord }>(
+    `/projects/${projectId}/documents/${docId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ notes }),
+    },
+  );
+  return data.document;
 }

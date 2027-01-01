@@ -16,7 +16,8 @@ export const requireUser = createMiddleware<AuthEnv>(async (c, next) => {
   let userId: string | undefined;
   try {
     userId = (await jwtVerify(token, jwks, { issuer })).payload.sub;
-  } catch {
+  } catch (err) {
+    console.warn("JWT verification failed:", err instanceof Error ? err.message : err);
     return c.json({ error: "Unauthorized" }, 401);
   }
   if (!userId) return c.json({ error: "Unauthorized" }, 401);
