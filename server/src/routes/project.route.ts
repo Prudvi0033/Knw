@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { createProject, getProject, listProjects } from "../controllers/project.controller";
+import { createProject, deleteProject, getProject, listProjects } from "../controllers/project.controller";
 import { requireUser } from "../middlewares/auth.middleware";
 import { requireProject } from "../middlewares/project.middleware";
 import { documentRoutes } from "./document.route";
@@ -16,4 +16,5 @@ projectRoutes.post("/", createProject);
 projectRoutes.use("/:projectId", requireProject);
 projectRoutes.use("/:projectId/*", requireProject);
 projectRoutes.get("/:projectId", getProject);
+projectRoutes.delete("/:projectId", deleteProject);
 projectRoutes.route("/:projectId/documents", documentRoutes);

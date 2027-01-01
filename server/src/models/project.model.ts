@@ -41,4 +41,12 @@ export const ProjectModel = {
       .where(and(eq(projects.id, projectId), eq(projects.userId, userId)));
     return project;
   },
+
+  async deleteForUser(userId: string, projectId: string) {
+    const [deleted] = await db
+      .delete(projects)
+      .where(and(eq(projects.id, projectId), eq(projects.userId, userId)))
+      .returning({ id: projects.id });
+    return deleted;
+  },
 };

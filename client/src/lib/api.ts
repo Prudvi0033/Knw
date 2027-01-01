@@ -238,6 +238,12 @@ export async function getProject(projectId: string): Promise<Project> {
   return data.project;
 }
 
+export async function deleteProject(projectId: string): Promise<void> {
+  await authApiFetch<{ deleted: boolean }>(`/projects/${projectId}`, {
+    method: "DELETE",
+  });
+}
+
 export async function listDocuments(projectId: string): Promise<DocumentRecord[]> {
   const data = await authApiFetch<{ documents: DocumentRecord[] }>(
     `/projects/${projectId}/documents`,
@@ -270,4 +276,10 @@ export async function updateDocumentNotes(
     },
   );
   return data.document;
+}
+
+export async function deleteDocument(projectId: string, docId: string): Promise<void> {
+  await authApiFetch<{ deleted: boolean }>(`/projects/${projectId}/documents/${docId}`, {
+    method: "DELETE",
+  });
 }

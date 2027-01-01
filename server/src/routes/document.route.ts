@@ -1,5 +1,6 @@
 import { Hono } from "hono";
 import {
+  deleteDocument,
   getDocument,
   listDocuments,
   updateDocumentNotes,
@@ -13,3 +14,4 @@ documentRoutes.get("/", listDocuments);
 documentRoutes.post("/", uploadDocument);
 documentRoutes.get("/:docId", getDocument);
 documentRoutes.patch("/:docId", updateDocumentNotes);
+documentRoutes.delete("/:docId", deleteDocument);

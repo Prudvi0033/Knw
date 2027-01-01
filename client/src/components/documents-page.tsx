@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
 import {
   ApiError,
   clearAuthTokenCache,
+  deleteDocument,
   getProject,
   listDocuments,
   updateDocumentNotes,
@@ -15,8 +16,10 @@ import {
   type DocumentState,
   type Project,
 } from "@/lib/api";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ProfileMenu, type DashboardUser } from "@/components/profile-menu";
 import { FileUpload } from "@/components/ui/file-upload";
+import { DeleteDustbin01 } from "@/components/ui/delete-dustbin-icon";
 import Folder from "@/components/Folder";
 import { SecondaryButton } from "@/components/ui/secondary-button";
 import { PrimaryButton } from "@/components/ui/primary-button";
@@ -46,10 +49,12 @@ function DocumentCard({
   doc,
   projectId,
   onUpdated,
+  onRequestDelete,
 }: {
   doc: DocumentRecord;
   projectId: string;
   onUpdated: (updated: DocumentRecord) => void;
+  onRequestDelete: (doc: DocumentRecord) => void;
 }) {
   const { toast } = useToast();
   const [notesDraft, setNotesDraft] = useState(doc.notes ?? "");
@@ -105,11 +110,22 @@ function DocumentCard({
             >
               {doc.filename}
             </h3>
-            <span
-              className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase ${STATE_BADGE_STYLES[doc.state]}`}
-            >
-              {doc.state}
-            </span>
+            <div className="flex shrink-0 items-center gap-1.5">
+              <span
+                className={`shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-semibold tracking-wide uppercase ${STATE_BADGE_STYLES[doc.state]}`}
+              >
+                {doc.state}
+              </span>
+              <button
+                type="button"
+                aria-label={`Delete ${doc.filename}`}
+                title="Delete document"
+                onClick={() => onRequestDelete(doc)}
+                className="flex size-7 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700"
+              >
+                <DeleteDustbin01 size={15} />
+              </button>
+            </div>
           </div>
 
           <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] text-neutral-500">
@@ -205,6 +221,31 @@ export function DocumentsPage() {
   const [uploading, setUploading] = useState(false);
   const [uploadKey, setUploadKey] = useState(0);
   const [reloadKey, setReloadKey] = useState(0);
+  const [query, setQuery] = useState("");
+  const [docToDelete, setDocToDelete] = useState<DocumentRecord | null>(null);
+  const [deletingDoc, setDeletingDoc] = useState(false);
+  const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const normalizedQuery = query.trim().toLowerCase();
+  const filteredDocuments = useMemo(() => {
+    if (!normalizedQuery) return documents;
+    return documents.filter((doc) =>
+      `${doc.filename} ${doc.state} ${doc.notes ?? ""}`.toLowerCase().includes(normalizedQuery),
+    );
+  }, [documents, normalizedQuery]);
+  const hasQuery = normalizedQuery.length > 0;
 
   useEffect(() => {
     let active = true;
@@ -344,6 +385,30 @@ export function DocumentsPage() {
     );
   }
 
+  async function handleConfirmDeleteDoc() {
+    if (!projectId || !docToDelete || deletingDoc) return;
+    setDeletingDoc(true);
+    try {
+      await deleteDocument(projectId, docToDelete.docId);
+      setDocuments((current) => current.filter((item) => item.docId !== docToDelete.docId));
+      toast({
+        variant: "success",
+        title: "Document deleted",
+        description: `"${docToDelete.filename}" was removed from this project.`,
+      });
+      setDocToDelete(null);
+    } catch (err) {
+      toast({
+        variant: "error",
+        title: "Could not delete document",
+        description:
+          err instanceof ApiError ? err.message : "Please try again in a moment.",
+      });
+    } finally {
+      setDeletingDoc(false);
+    }
+  }
+
   return (
     <main className="relative min-h-screen bg-white text-neutral-950 antialiased">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 px-5 pb-28 pt-10 md:flex-row md:items-start md:gap-10 sm:px-8 sm:pt-14">
@@ -379,21 +444,61 @@ export function DocumentsPage() {
               Back to projects
             </Link>
 
-            <div className="flex flex-wrap items-baseline justify-between gap-3">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <h1 className="truncate text-[22px] font-semibold tracking-[-0.03em] text-neutral-950">
-                  {project ? project.name : loading ? "Loading project..." : "Documents"}
-                </h1>
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <h1 className="truncate text-[22px] font-semibold tracking-[-0.03em] text-neutral-950">
+                    {project ? project.name : loading ? "Loading project..." : "Documents"}
+                  </h1>
+                  {!loading && project && (
+                    <span className="shrink-0 rounded-full bg-blue-50/80 px-2.5 py-0.5 text-[11px] font-medium text-[#1f5be3]">
+                      {documents.length} {documents.length === 1 ? "doc" : "docs"}
+                    </span>
+                  )}
+                </div>
                 {project?.description?.trim() && (
                   <p className="mt-1 line-clamp-2 break-words text-[13px] leading-5 text-neutral-500">
                     {project.description}
                   </p>
                 )}
               </div>
-              {!loading && project && (
-                <span className="shrink-0 rounded-full bg-blue-50/80 px-3 py-1 text-[11.5px] font-medium text-[#1f5be3]">
-                  {documents.length} {documents.length === 1 ? "document" : "documents"}
-                </span>
+
+              {!error && (
+                <div className="relative w-full shrink-0 sm:w-[230px]">
+                  <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-neutral-400">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none">
+                      <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 10c0 1.93-.78 3.68-2.05 4.95S11.93 17 10 17c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7" />
+                      <path stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="m21 21-6.05-6.05" />
+                    </svg>
+                  </span>
+                  <input
+                    ref={searchRef}
+                    type="text"
+                    role="searchbox"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    disabled={loading}
+                    placeholder="Search documents..."
+                    aria-label="Search documents"
+                    className="h-9 w-full rounded-xl border border-neutral-200 bg-neutral-50/70 pl-9 pr-8 text-[12.5px] text-neutral-900 outline-none placeholder:text-neutral-400 transition focus:border-neutral-400 focus:bg-white disabled:opacity-60"
+                  />
+                  {hasQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery("");
+                        searchRef.current?.focus();
+                      }}
+                      aria-label="Clear search"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 transition hover:text-neutral-600"
+                    >
+                      <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M18 6 6 18" />
+                        <path d="m6 6 12 12" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
               )}
             </div>
           </header>
@@ -446,14 +551,37 @@ export function DocumentsPage() {
                       Upload a text-rich PDF above to get started. Duplicates are skipped automatically and raw files are never stored.
                     </p>
                   </div>
+                ) : filteredDocuments.length === 0 ? (
+                  <div className="flex min-h-[200px] flex-col items-center justify-center px-6 py-10 text-center">
+                    <h2 className="text-[15px] font-semibold tracking-[-0.015em] text-neutral-950">
+                      No documents found
+                    </h2>
+                    <p className="mt-1.5 max-w-sm text-[12.5px] leading-5 text-neutral-500">
+                      Your search{" "}
+                      <span className="font-medium text-neutral-700">&ldquo;{query.trim()}&rdquo;</span> did
+                      not match any documents.
+                    </p>
+                    <div className="mt-4">
+                      <SecondaryButton
+                        size="sm"
+                        onClick={() => {
+                          setQuery("");
+                          searchRef.current?.focus();
+                        }}
+                      >
+                        Clear search
+                      </SecondaryButton>
+                    </div>
+                  </div>
                 ) : (
                   <div className="space-y-4">
-                    {documents.map((doc) => (
+                    {filteredDocuments.map((doc) => (
                       <DocumentCard
                         key={doc.docId}
                         doc={doc}
                         projectId={projectId!}
                         onUpdated={handleDocumentUpdated}
+                        onRequestDelete={setDocToDelete}
                       />
                     ))}
                   </div>
@@ -463,6 +591,20 @@ export function DocumentsPage() {
           )}
         </div>
       </div>
+
+      <ConfirmDialog
+        open={docToDelete !== null}
+        title="Delete document?"
+        description={
+          docToDelete
+            ? `Are you sure you want to delete "${docToDelete.filename}"?`
+            : "Are you sure you want to delete this document?"
+        }
+        confirmLabel="Delete"
+        loading={deletingDoc}
+        onConfirm={() => void handleConfirmDeleteDoc()}
+        onClose={() => setDocToDelete(null)}
+      />
     </main>
   );
 }

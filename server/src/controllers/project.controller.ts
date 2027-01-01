@@ -19,3 +19,9 @@ export async function createProject(c: Context<AuthEnv>) {
 export function getProject(c: Context<ProjectEnv>) {
   return c.json({ project: c.get("project") });
 }
+
+export async function deleteProject(c: Context<ProjectEnv>) {
+  const project = c.get("project");
+  await ProjectModel.deleteForUser(c.get("userId"), project.id);
+  return c.json({ deleted: true });
+}

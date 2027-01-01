@@ -55,4 +55,12 @@ export const DocumentModel = {
       .returning();
     return doc;
   },
+
+  async deleteInProject(projectId: string, docId: string) {
+    const [deleted] = await db
+      .delete(documents)
+      .where(and(eq(documents.projectId, projectId), eq(documents.docId, docId)))
+      .returning({ docId: documents.docId });
+    return deleted;
+  },
 };

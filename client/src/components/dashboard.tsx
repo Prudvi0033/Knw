@@ -3,10 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/client";
-import { ApiError, clearAuthTokenCache, listProjects, type Project } from "@/lib/api";
+import { ApiError, clearAuthTokenCache, deleteProject, listProjects, type Project } from "@/lib/api";
 import { CreateProjectInline } from "@/components/create-project-dialog";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { ProfileMenu, type DashboardUser } from "@/components/profile-menu";
 import { ProjectGlyph } from "@/components/project-glyph";
+import { DeleteDustbin01 } from "@/components/ui/delete-dustbin-icon";
 import { useToast } from "@/components/ui/toast";
 import Folder from "./Folder";
 import { PrimaryButton } from "./ui/primary-button";
@@ -130,6 +132,8 @@ export function Dashboard() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
+  const [projectToDelete, setProjectToDelete] = useState<Project | null>(null);
+  const [deletingProject, setDeletingProject] = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -222,6 +226,30 @@ export function Dashboard() {
   function focusProjectComposer() {
     const el = document.querySelector<HTMLInputElement>('input[name="name"]');
     el?.focus();
+  }
+
+  async function handleConfirmDeleteProject() {
+    if (!projectToDelete || deletingProject) return;
+    setDeletingProject(true);
+    try {
+      await deleteProject(projectToDelete.id);
+      setProjects((current) => current.filter((item) => item.id !== projectToDelete.id));
+      toast({
+        variant: "success",
+        title: "Project deleted",
+        description: `"${projectToDelete.name}" and its documents were removed.`,
+      });
+      setProjectToDelete(null);
+    } catch (err) {
+      toast({
+        variant: "error",
+        title: "Could not delete project",
+        description:
+          err instanceof ApiError ? err.message : "Please try again in a moment.",
+      });
+    } finally {
+      setDeletingProject(false);
+    }
   }
 
   const hasProjects = projects.length > 0;
@@ -351,9 +379,23 @@ export function Dashboard() {
                           <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-b from-[#558fff] to-[#1f5be3] text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22)]">
                             <ProjectGlyph seed={project.name} variant={index} />
                           </div>
-                          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-50/80 px-2.5 py-0.5 text-[11px] font-medium text-[#1f5be3]">
-                            {docCount} {docCount === 1 ? "doc" : "docs"}
-                          </span>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-50/80 px-2.5 py-0.5 text-[11px] font-medium text-[#1f5be3]">
+                              {docCount} {docCount === 1 ? "doc" : "docs"}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={`Delete ${project.name}`}
+                              title="Delete project"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setProjectToDelete(project);
+                              }}
+                              className="flex size-7 items-center justify-center rounded-lg text-neutral-400 transition hover:bg-neutral-100 hover:text-neutral-700"
+                            >
+                              <DeleteDustbin01 size={15} />
+                            </button>
+                          </div>
                         </div>
                         <h2
                           title={project.name}
@@ -392,6 +434,20 @@ export function Dashboard() {
           </section>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={projectToDelete !== null}
+        title="Delete project?"
+        description={
+          projectToDelete
+            ? `If you delete "${projectToDelete.name}", all documents inside this project will also be permanently deleted.`
+            : ""
+        }
+        confirmLabel="Delete project"
+        loading={deletingProject}
+        onConfirm={() => void handleConfirmDeleteProject()}
+        onClose={() => setProjectToDelete(null)}
+      />
     </main>
   );
 }

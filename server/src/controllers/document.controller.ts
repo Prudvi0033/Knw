@@ -192,3 +192,16 @@ export async function updateDocumentNotes(c: Context<ProjectEnv>) {
 
   return c.json({ document: updated });
 }
+
+export async function deleteDocument(c: Context<ProjectEnv>) {
+  const project = c.get("project");
+  const docId = c.req.param("docId");
+  if (!docId || !UUID_REGEX.test(docId)) {
+    return c.json({ error: "Document not found" }, 404);
+  }
+
+  const deleted = await DocumentModel.deleteInProject(project.id, docId);
+  if (!deleted) return c.json({ error: "Document not found" }, 404);
+
+  return c.json({ deleted: true });
+}
